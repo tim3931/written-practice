@@ -36,6 +36,8 @@ type ActiveQuiz = {
   deadline: number | null;
 };
 
+const STORAGE_KEY = "written-test-results";
+
 const MODE_LABEL: Record<QuizMode, string> = {
   all: "全部題目",
   unreviewed: "全部未溫習錯題",
@@ -45,6 +47,31 @@ const MODE_LABEL: Record<QuizMode, string> = {
 
 const EXAM_SECONDS = 20 * 60;
 const PASS_MARK = 16;
+
+function readLocalResults(): ResultsFile | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return parseResults(JSON.parse(raw) as unknown);
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalResults(results: ResultsFile) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
+  } catch {
+    // The results file remains the main copy when browser storage is unavailable.
+  }
+}
+
+function newerResults(fileResults: ResultsFile, local: ResultsFile | null) {
+  if (!local) return fileResults;
+  if (!fileResults.updatedAt) return local.updatedAt ? local : fileResults;
+  if (!local.updatedAt) return fileResults;
+  return local.updatedAt > fileResults.updatedAt ? local : fileResults;
+}
 
 function formatTime(total: number) {
   const minutes = Math.floor(total / 60);
@@ -83,6 +110,7 @@ export function QuizApp() {
 
   useEffect(() => {
     let cancelled = false;
+    const local = readLocalResults();
     fetch("/api/results")
       .then(async (response) => {
         if (!response.ok) throw new Error("load failed");
@@ -90,12 +118,25 @@ export function QuizApp() {
       })
       .then((payload) => {
         if (cancelled) return;
-        setResults(payload.results);
+        const chosen = newerResults(payload.results, local);
+        setResults(chosen);
         setFileLabel(payload.file);
+        writeLocalResults(chosen);
         setLoadState("ready");
+        if (local && chosen === local && local.updatedAt !== payload.results.updatedAt) {
+          void persist(local);
+        }
       })
       .catch(() => {
-        if (!cancelled) setLoadState("error");
+        if (cancelled) return;
+        if (local) {
+          setResults(local);
+          setLoadState("ready");
+          setSaveState("error");
+          setSaveError("未能讀取本機結果檔，已改用這個瀏覽器保存的進度。");
+          return;
+        }
+        setLoadState("error");
       });
     return () => {
       cancelled = true;
@@ -104,8 +145,7 @@ export function QuizApp() {
 
   useEffect(() => {
     if (!quiz?.deadline) return;
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);
   }, [quiz?.deadline]);
 
@@ -122,6 +162,7 @@ export function QuizApp() {
 
   async function persist(next: ResultsFile) {
     setResults(next);
+    writeLocalResults(next);
     setSaveState("saving");
     setSaveError("");
     try {
@@ -482,7 +523,7 @@ function HomeView({
       <Card>
         <CardHeader>
           <CardTitle>結果檔</CardTitle>
-          <CardDescription>每次作答都會寫入本機的 {`data/quiz-results.json`}。你也可以下載或匯入同一份檔案。</CardDescription>
+          <CardDescription>每次作答都會寫入本機的 data/quiz-results.json，並保存在這個瀏覽器。你也可以下載或匯入同一份檔案。</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={onDownload}>下載結果檔</Button>

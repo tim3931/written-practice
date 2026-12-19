@@ -133,13 +133,25 @@ export function parseResults(value: unknown): ResultsFile | null {
     const score = asCount(raw.score);
     const total = asCount(raw.total);
     if (score === null || total === null) return null;
+    const answers: SessionAnswer[] = [];
+    for (const item of raw.answers) {
+      if (!isRecord(item) || typeof item.questionId !== "string" || !QUESTION_BY_ID.has(item.questionId)) return null;
+      const selected =
+        item.selected === null
+          ? null
+          : typeof item.selected === "number" && [0, 1, 2].includes(item.selected)
+            ? item.selected
+            : undefined;
+      if (selected === undefined || (item.correct !== true && item.correct !== false)) return null;
+      answers.push({ questionId: item.questionId, selected, correct: item.correct });
+    }
     sessions.push({
       id: raw.id,
       mode: raw.mode,
       startedAt: raw.startedAt,
       finishedAt: raw.finishedAt,
       questionIds: raw.questionIds.filter((id): id is string => typeof id === "string" && QUESTION_BY_ID.has(id)),
-      answers: [],
+      answers,
       score,
       total,
       timedOut: raw.timedOut === true,
