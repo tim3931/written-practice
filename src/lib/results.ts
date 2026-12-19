@@ -1,6 +1,6 @@
 import { QUESTION_BY_ID, QUESTIONS } from "@/lib/questions";
 
-export type QuizMode = "all" | "unreviewed" | "unseen20" | "revise";
+export type QuizMode = "all" | "unreviewed" | "unseen20" | "revise" | "images" | "texts";
 
 export type QuestionProgress = {
   seen: boolean;
@@ -76,8 +76,11 @@ export function summarize(results: ResultsFile) {
     if (item.needsReview) unreviewed += 1;
     if (item.reviewedAt) revised += 1;
   }
+  const imageTotal = QUESTIONS.filter((question) => Boolean(question.image)).length;
   return {
     total: QUESTIONS.length,
+    imageTotal,
+    textTotal: QUESTIONS.length - imageTotal,
     seen,
     unseen,
     unreviewed,
@@ -128,7 +131,16 @@ export function parseResults(value: unknown): ResultsFile | null {
   for (const raw of value.sessions.slice(-80)) {
     if (!isRecord(raw)) return null;
     if (typeof raw.id !== "string" || typeof raw.startedAt !== "string" || typeof raw.finishedAt !== "string") return null;
-    if (raw.mode !== "all" && raw.mode !== "unreviewed" && raw.mode !== "unseen20" && raw.mode !== "revise") return null;
+    if (
+      raw.mode !== "all" &&
+      raw.mode !== "unreviewed" &&
+      raw.mode !== "unseen20" &&
+      raw.mode !== "revise" &&
+      raw.mode !== "images" &&
+      raw.mode !== "texts"
+    ) {
+      return null;
+    }
     if (!Array.isArray(raw.questionIds) || !Array.isArray(raw.answers)) return null;
     const score = asCount(raw.score);
     const total = asCount(raw.total);

@@ -43,6 +43,8 @@ const MODE_LABEL: Record<QuizMode, string> = {
   unreviewed: "全部未溫習錯題",
   unseen20: "隨機 20 題未見過",
   revise: "溫習錯題",
+  images: "全部圖像題",
+  texts: "全部文字題",
 };
 
 const EXAM_SECONDS = 20 * 60;
@@ -81,6 +83,8 @@ function formatTime(total: number) {
 
 function modeQuestionIds(results: ResultsFile, mode: QuizMode): string[] {
   if (mode === "all") return QUESTIONS.map((question) => question.id);
+  if (mode === "images") return QUESTIONS.filter((question) => question.image).map((question) => question.id);
+  if (mode === "texts") return QUESTIONS.filter((question) => !question.image).map((question) => question.id);
   if (mode === "unseen20") {
     const unseen = QUESTIONS.filter((question) => !progressOf(results, question.id).seen).map(
       (question) => question.id,
@@ -189,7 +193,9 @@ export function QuizApp() {
       setNotice(
         mode === "unseen20"
           ? "題庫裏已經沒有未見過的題目。"
-          : "目前沒有未溫習的錯題。",
+          : mode === "images" || mode === "texts" || mode === "all"
+            ? "這個練習暫時沒有題目。"
+            : "目前沒有未溫習的錯題。",
       );
       return;
     }
@@ -474,15 +480,17 @@ function HomeView({
         <CardHeader>
           <CardTitle>練習進度</CardTitle>
           <CardDescription>
-            題目按《道路使用者守則》2020年6月版，以及你提供的筆試補充頁編寫，並加入2026年10月九號幹線里程標誌更新。這不是運輸署官方試題。
+            題庫包括文字題，以及交通標誌、燈號、道路標記和停車距離等圖像題。內容按《道路使用者守則》2020年6月版和其後的筆試補充頁編寫，並加入2026年10月九號幹線里程標誌更新。這不是運輸署官方試題。做完全部題目，是為了熟習筆試範圍；正式筆試仍是20題，答對16題或以上合格。
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <Progress value={seenPercent}>
             <span className="text-sm">已見過 {stats.seen} / {stats.total}</span>
           </Progress>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Stat label="題庫" value={stats.total} />
+            <Stat label="圖像題" value={stats.imageTotal} />
+            <Stat label="文字題" value={stats.textTotal} />
             <Stat label="未見過" value={stats.unseen} />
             <Stat label="未溫習錯題" value={stats.unreviewed} />
             <Stat label="已溫習" value={stats.revised} />
@@ -517,6 +525,16 @@ function HomeView({
           }
           disabled={stats.unseen === 0}
           onClick={() => onStart("unseen20")}
+        />
+        <ModeButton
+          title="回答全部圖像題"
+          detail={`練習全部 ${stats.imageTotal} 題圖像題，包括交通標誌、燈號、道路標記和圖表。`}
+          onClick={() => onStart("images")}
+        />
+        <ModeButton
+          title="回答全部文字題"
+          detail={`練習全部 ${stats.textTotal} 題文字題，涵蓋駕駛規則、補充頁更新和道路使用規定。`}
+          onClick={() => onStart("texts")}
         />
       </div>
 
@@ -601,7 +619,10 @@ function QuizView({
     <Card>
       <CardHeader className="gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge variant="secondary">{MODE_LABEL[quiz.mode]}</Badge>
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary">{MODE_LABEL[quiz.mode]}</Badge>
+            <Badge variant="outline">{question.image ? "圖像題" : "文字題"}</Badge>
+          </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>
               第 {quiz.index + 1} / {quiz.questionIds.length} 題
@@ -618,8 +639,33 @@ function QuizView({
       <CardContent className="flex flex-col gap-4">
         {question.image ? (
           // Sign images are small official-sheet extracts used as question figures.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={question.image} alt={question.imageAlt ?? "交通標誌"} className="max-h-40 w-auto self-start rounded-md bg-white p-2 ring-1 ring-foreground/10" />
+          question.image.includes("chart-") ? (
+            <div className="flex flex-col gap-2">
+              <div className="overflow-x-auto rounded-md bg-white ring-1 ring-foreground/10">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={question.image}
+                  alt={question.imageAlt ?? "題目附圖"}
+                  className="h-auto w-full min-w-[42rem] max-w-none p-2"
+                />
+                <p className="px-2 pb-2 text-xs text-muted-foreground sm:hidden">圖表可左右滑動查看。</p>
+              </div>
+              {question.image === "/signs/chart-stopping-distance.png" ? (
+                <p className="text-sm leading-6">
+                  圖中乾爽路面的最短停車距離：每小時40公里為20米，每小時60公里為35米，每小時80公里為60米。如果路面濕滑，剎車距離要作兩倍計算。
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={question.image}
+                alt={question.imageAlt ?? "題目附圖"}
+                className="max-h-72 w-auto max-w-full self-start rounded-md bg-white p-2 ring-1 ring-foreground/10"
+              />
+            </>
+          )
         ) : null}
 
         <div className="flex flex-col gap-2">

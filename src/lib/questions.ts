@@ -1,3 +1,7 @@
+import { IMAGE_QUESTIONS } from "@/lib/image-questions";
+import { SCENARIO_QUESTIONS } from "@/lib/scenario-questions";
+import { TEXT_QUESTIONS } from "@/lib/text-questions";
+
 export type Question = {
   id: string;
   topic: string;
@@ -10,7 +14,7 @@ export type Question = {
   imageAlt?: string;
 };
 
-export const QUESTIONS: Question[] = [
+const BASE_QUESTIONS: Question[] = [
   {
     id: "crs-01",
     topic: "兒童束縛設備",
@@ -854,6 +858,13 @@ export const QUESTIONS: Question[] = [
     answer: 1,
     explanation: "疲倦、不適或情緒不安時不應駕駛。健康狀況會影響駕駛，即使感冒也可能令表現下降。",
   },
+];
+
+export const QUESTIONS: Question[] = [
+  ...BASE_QUESTIONS,
+  ...TEXT_QUESTIONS,
+  ...SCENARIO_QUESTIONS,
+  ...IMAGE_QUESTIONS,
 ];
 
 export const QUESTION_BY_ID = new Map(QUESTIONS.map((question) => [question.id, question]));
