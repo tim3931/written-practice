@@ -21,6 +21,10 @@ export async function readResultsFile(): Promise<ResultsFile> {
   }
 }
 
+export function canWriteResultsFile() {
+  return (process.env.CURSOR_APP_ID?.trim() ?? "") === "";
+}
+
 export async function writeResultsFile(results: ResultsFile): Promise<void> {
   await mkdir(DATA_DIR, { recursive: true });
   const tempPath = `${RESULTS_PATH}.tmp`;

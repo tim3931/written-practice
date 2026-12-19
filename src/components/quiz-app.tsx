@@ -528,7 +528,7 @@ function HomeView({
         />
         <ModeButton
           title="回答全部圖像題"
-          detail={`練習全部 ${stats.imageTotal} 題圖像題，包括交通標誌、燈號、道路標記和圖表。`}
+          detail={`練習全部 ${stats.imageTotal} 題圖像題，包括限制標誌、警告標誌、臨時標誌、方向標誌、提示標誌、燈號、道路標記和圖表。`}
           onClick={() => onStart("images")}
         />
         <ModeButton
@@ -541,7 +541,7 @@ function HomeView({
       <Card>
         <CardHeader>
           <CardTitle>結果檔</CardTitle>
-          <CardDescription>每次作答都會寫入本機的 data/quiz-results.json，並保存在這個瀏覽器。你也可以下載或匯入同一份檔案。</CardDescription>
+          <CardDescription>本機執行時，每次作答都會寫入 data/quiz-results.json，並保存在這個瀏覽器。在網上開啟時，進度保存在這個瀏覽器。你也可以下載或匯入同一份檔案。</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={onDownload}>下載結果檔</Button>
@@ -639,16 +639,16 @@ function QuizView({
       <CardContent className="flex flex-col gap-4">
         {question.image ? (
           // Sign images are small official-sheet extracts used as question figures.
-          question.image.includes("chart-") ? (
+          question.image.includes("chart-") || question.image.includes("info-002") ? (
             <div className="flex flex-col gap-2">
               <div className="overflow-x-auto rounded-md bg-white ring-1 ring-foreground/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={question.image}
-                  alt={question.imageAlt ?? "題目附圖"}
+                  alt="題目附圖"
                   className="h-auto w-full min-w-[42rem] max-w-none p-2"
                 />
-                <p className="px-2 pb-2 text-xs text-muted-foreground sm:hidden">圖表可左右滑動查看。</p>
+                <p className="px-2 pb-2 text-xs text-muted-foreground sm:hidden">圖較闊，可左右滑動查看。</p>
               </div>
               {question.image === "/signs/chart-stopping-distance.png" ? (
                 <p className="text-sm leading-6">
@@ -661,7 +661,7 @@ function QuizView({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={question.image}
-                alt={question.imageAlt ?? "題目附圖"}
+                alt="題目附圖"
                 className="max-h-72 w-auto max-w-full self-start rounded-md bg-white p-2 ring-1 ring-foreground/10"
               />
             </>

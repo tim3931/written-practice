@@ -1,5 +1,7 @@
-import { parseResults, type ResultsFile } from "@/lib/results";
-import { readResultsFile, resultsFileLabel, writeResultsFile } from "@/lib/store";
+import { emptyResults, parseResults, type ResultsFile } from "@/lib/results";
+import { canWriteResultsFile, readResultsFile, resultsFileLabel, writeResultsFile } from "@/lib/store";
+
+const BROWSER_LABEL = "這個瀏覽器";
 
 function crossSiteWrite(request: Request) {
   const site = request.headers.get("sec-fetch-site");
@@ -7,6 +9,9 @@ function crossSiteWrite(request: Request) {
 }
 
 export async function GET() {
+  if (!canWriteResultsFile()) {
+    return Response.json({ results: emptyResults(), file: BROWSER_LABEL });
+  }
   try {
     const results = await readResultsFile();
     return Response.json({ results, file: resultsFileLabel() });
@@ -37,6 +42,9 @@ export async function PUT(request: Request) {
   }
 
   const next: ResultsFile = { ...results, updatedAt: new Date().toISOString() };
+  if (!canWriteResultsFile()) {
+    return Response.json({ results: next, file: BROWSER_LABEL });
+  }
   try {
     await writeResultsFile(next);
     return Response.json({ results: next, file: resultsFileLabel() });
