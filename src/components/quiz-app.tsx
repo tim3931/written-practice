@@ -19,6 +19,7 @@ import {
   type ResultsFile,
   type SessionAnswer,
 } from "@/lib/results";
+import { isStaticHost, withBasePath } from "@/lib/asset-path";
 import { shuffle } from "@/lib/shuffle";
 
 type View = "home" | "quiz" | "summary" | "history";
@@ -115,6 +116,14 @@ export function QuizApp() {
   useEffect(() => {
     let cancelled = false;
     const local = readLocalResults();
+    if (isStaticHost()) {
+      setResults(local ?? emptyResults());
+      setFileLabel("這個瀏覽器");
+      setLoadState("ready");
+      return () => {
+        cancelled = true;
+      };
+    }
     fetch("/api/results")
       .then(async (response) => {
         if (!response.ok) throw new Error("load failed");
@@ -169,6 +178,11 @@ export function QuizApp() {
     writeLocalResults(next);
     setSaveState("saving");
     setSaveError("");
+    if (isStaticHost()) {
+      setFileLabel("這個瀏覽器");
+      setSaveState("saved");
+      return;
+    }
     try {
       const response = await fetch("/api/results", {
         method: "PUT",
@@ -644,7 +658,7 @@ function QuizView({
               <div className="overflow-x-auto rounded-md bg-white ring-1 ring-foreground/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={question.image}
+                  src={withBasePath(question.image)}
                   alt="題目附圖"
                   className="h-auto w-full min-w-[42rem] max-w-none p-2"
                 />
@@ -660,7 +674,7 @@ function QuizView({
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={question.image}
+                src={withBasePath(question.image)}
                 alt="題目附圖"
                 className="max-h-72 w-auto max-w-full self-start rounded-md bg-white p-2 ring-1 ring-foreground/10"
               />

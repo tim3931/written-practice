@@ -43,3 +43,6 @@ next-env.d.ts
 # local quiz results
 /data/quiz-results.json
 /data/*.tmp
+
+# parked API route during the GitHub Pages build
+/.pages-api/

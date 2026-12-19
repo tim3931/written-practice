@@ -36,3 +36,9 @@ npm run dev
 npm run build
 npm start
 ```
+
+## GitHub Pages
+
+GitHub Pages 只提供靜態網站。建置指令是 `npm run build:pages`，網站路徑是 `/written-practice/`。這個版本把練習進度保存在瀏覽器，也可以下載或匯入結果檔。
+
+推送到 `main` 後，GitHub Actions 會建置並發佈。倉庫設定裏要把 Pages 的來源設為 GitHub Actions。私人倉庫要使用 GitHub Pages，帳戶需要支援私人倉庫 Pages 的方案；否則要把倉庫改為公開。
